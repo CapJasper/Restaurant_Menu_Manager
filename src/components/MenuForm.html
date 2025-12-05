@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Menu Form</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+    input, select {
+      padding: 8px;
+      margin: 5px 0;
+      width: 250px;
+    }
+    button {
+      padding: 8px 16px;
+      margin-top: 10px;
+      cursor: pointer;
+    }
+    .row {
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <h2 id="formTitle">Add Menu Item</h2>
+
+  <form id="menuForm">
+    <div class="row">
+      <input type="text" id="name" placeholder="Name" required />
+    </div>
+
+    <div class="row">
+      <input type="number" id="price" placeholder="Price" required />
+    </div>
+
+    <div class="row">
+      <select id="category">
+        <option value="">— Category —</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <label>
+        <input type="checkbox" id="isAvailable" checked />
+        Available
+      </label>
+    </div>
+
+    <button type="submit">Add</button>
+    <button type="button" id="cancelBtn" style="display:none">Cancel</button>
+  </form>
+
+  <script>
+    // Your API base URL
+    const API_BASE = "http://localhost:8000/api";
+
+    // Token from login (you can replace with localStorage)
+    const token = localStorage.getItem("token");
+
+    // For controlling edit mode
+    let editingItem = null;
+
+    const nameInput = document.getElementById("name");
+    const priceInput = document.getElementById("price");
+    const categorySelect = document.getElementById("category");
+    const isAvailableCheckbox = document.getElementById("isAvailable");
+    const formTitle = document.getElementById("formTitle");
+    const cancelBtn = document.getElementById("cancelBtn");
+
+    // Load categories
+    async function loadCategories() {
+      const res = await fetch(`${API_BASE}/categories/`);
+      const categories = await res.json();
+
+      categorySelect.innerHTML = `<option value="">— Category —</option>`;
+      categories.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = c.name;
+        categorySelect.appendChild(opt);
+      });
+    }
+
+    loadCategories();
+
+    // Create Menu Item
+    async function createMenuItem(data) {
+      await fetch(`${API_BASE}/menu/`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify(data)
+      });
+    }
+
+    // Update Menu Item
+    async function updateMenuItem(id, data) {
+      await fetch(`${API_BASE}/menu/${id}/`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify(data)
+      });
+    }
+
+    // Reset form
+    function resetForm() {
+      nameInput.value = "";
+      priceInput.value = "";
+      categorySelect.value = "";
+      isAvailableCheckbox.checked = true;
+      editingItem = null;
+      formTitle.textContent = "Add Menu Item";
+      cancelBtn.style.display = "none";
+    }
+
+    // Submit form
+    document.getElementById("menuForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const formData = {
+        name: nameInput.value,
+        price: priceInput.value,
+        category_id: categorySelect.value || null,
+        is_available: isAvailableCheckbox.checked
+      };
+
+      if (editingItem) {
+        await updateMenuItem(editingItem.id, formData);
+      } else {
+        await createMenuItem(formData);
+      }
+
+      resetForm();
+      alert("Saved successfully!");
+    });
+
+    // Cancel edit
+    cancelBtn.addEventListener("click", resetForm);
+
+    // Simulate editing a menu item (you can remove this)
+    // Example usage:
+    // startEdit({ id: 3, name: "Rice", price: 1500, category_id: 2, is_available: false })
+    function startEdit(item) {
+      editingItem = item;
+      formTitle.textContent = "Edit Menu Item";
+
+      nameInput.value = item.name;
+      priceInput.value = item.price;
+      categorySelect.value = item.category_id ?? "";
+      isAvailableCheckbox.checked = item.is_available;
+
+      cancelBtn.style.display = "inline-block";
+    }
+
+    // Expose startEdit() globally so you can call it from other pages
+    window.startEdit = startEdit;
+  </script>
+
+</body>
+</html>

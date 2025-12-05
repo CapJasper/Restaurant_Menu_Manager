@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+
+    <!-- Link to your CSS file -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <div id="dashboard">
+        <h2>Dashboard</h2>
+
+        <!-- Basic stats -->
+        <ul>
+            <li>Total items: <span id="total_items"></span></li>
+            <li>Available items: <span id="available_items"></span></li>
+            <li>Categories: <span id="categories"></span></li>
+            <li>Average price: <span id="average_price"></span></li>
+        </ul>
+
+        <h4>Top categories</h4>
+
+        <!-- Dynamic top categories list -->
+        <ul id="top_categories_list"></ul>
+    </div>
+
+    <script>
+        const token = "YOUR_TOKEN_HERE";
+
+        async function fetchDashboard(token) {
+            const response = await fetch("http://localhost:8000/api/dashboard/", {
+                headers: { "Authorization": `Bearer ${token}` }
+            });
+            return await response.json();
+        }
+
+        // Load dashboard data
+        fetchDashboard(token).then(data => {
+            document.getElementById("total_items").textContent = data.total_items;
+            document.getElementById("available_items").textContent = data.available_items;
+            document.getElementById("categories").textContent = data.categories;
+            document.getElementById("average_price").textContent = data.average_price.toFixed(2);
+
+            const container = document.getElementById("top_categories_list");
+            data.top_categories.forEach(c => {
+                const li = document.createElement("li");
+                li.textContent = `${c.name} — ${c.item_count}`;
+                container.appendChild(li);
+            });
+        });
+    </script>
+
+</body>
+</html>

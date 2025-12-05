@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Menu List</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th, td {
+      padding: 10px;
+      border: 1px solid #ccc;
+    }
+    th {
+      background: #f5f5f5;
+    }
+    input, select {
+      padding: 8px;
+      margin: 5px 0;
+      width: 250px;
+    }
+    button {
+      padding: 6px 14px;
+      cursor: pointer;
+      margin-right: 5px;
+    }
+    .row {
+      margin-bottom: 10px;
+    }
+    .title {
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <h2 class="title">Menu Items</h2>
+
+  <!-- FORM SECTION (Add / Edit) -->
+  <h3 id="formTitle">Add Menu Item</h3>
+  <form id="menuForm">
+    <div class="row">
+      <input type="text" id="name" placeholder="Name" required />
+    </div>
+
+    <div class="row">
+      <input type="number" id="price" placeholder="Price" required />
+    </div>
+
+    <div class="row">
+      <select id="category">
+        <option value="">— Category —</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <label>
+        <input type="checkbox" id="isAvailable" checked />
+        Available
+      </label>
+    </div>
+
+    <button type="submit">Save</button>
+    <button type="button" id="cancelBtn" style="display:none">Cancel</button>
+  </form>
+
+  <!-- MENU LIST TABLE -->
+  <table id="menuTable">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Category</th>
+        <th>Price</th>
+        <th>Available</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    const API_BASE = "http://localhost:8000/api";
+    const token = localStorage.getItem("token");
+
+    let editingItem = null;
+
+    const tbody = document.querySelector("#menuTable tbody");
+    const formTitle = document.getElementById("formTitle");
+    const cancelBtn = document.getElementById("cancelBtn");
+
+    const nameInput = document.getElementById("name");
+    const priceInput = document.getElementById("price");
+    const categorySelect = document.getElementById("category");
+    const isAvailableCheckbox = document.getElementById("isAvailable");
+
+    // Load categories
+    async function loadCategories() {
+      const res = await fetch(`${API_BASE}/categories/`);
+      const categories = await res.json();
+
+      categorySelect.innerHTML = `<option value="">— Category —</option>`;
+      categories.forEach(c => {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = c.name;
+        categorySelect.appendChild(opt);
+      });
+    }
+
+    // Fetch menu items
+    async function loadMenu() {
+      const res = await fetch(`${API_BASE}/menu/`, {
+        headers: { "Authorization": `Bearer ${token}` }
+      });
+
+      const items = await res.json();
+      renderTable(items);
+    }
+
+    // Render table rows
+    function renderTable(items) {
+      tbody.innerHTML = "";
+      items.forEach(item => {
+        const tr = document.createElement("tr");
+
+        tr.innerHTML = `
+          <td>${item.name}</td>
+          <td>${item.category?.name || "-"}</td>
+          <td>${item.price}</td>
+          <td>${item.is_available ? "Yes" : "No"}</td>
+          <td>
+            <button onclick='startEdit(${JSON.stringify(item)})'>Edit</button>
+            <button onclick='removeItem(${item.id})'>Delete</button>
+          </td>
+        `;
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Create Menu Item
+    async function createMenuItem(data) {
+      await fetch(`${API_BASE}/menu/`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify(data)
+      });
+    }
+
+    // Update Menu Item
+    async function updateMenuItem(id, data) {
+      await fetch(`${API_BASE}/menu/${id}/`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify(data)
+      });
+    }
+
+    // Delete menu item
+    async function removeItem(id) {
+      if (!confirm("Delete this item?")) return;
+
+      await fetch(`${API_BASE}/menu/${id}/`, {
+        method: "DELETE",
+        headers: { "Authorization": `Bearer ${token}` }
+      });
+
+      loadMenu();
+    }
+
+    // Reset form
+    function resetForm() {
+      nameInput.value = "";
+      priceInput.value = "";
+      categorySelect.value = "";
+      isAvailableCheckbox.checked = true;
+      editingItem = null;
+      formTitle.textContent = "Add Menu Item";
+      cancelBtn.style.display = "none";
+    }
+
+    // Begin editing an item
+    function startEdit(item) {
+      editingItem = item;
+      formTitle.textContent = "Edit Menu Item";
+
+      nameInput.value = item.name;
+      priceInput.value = item.price;
+      categorySelect.value = item.category?.id || "";
+      isAvailableCheckbox.checked = item.is_available;
+
+      cancelBtn.style.display = "inline-block";
+    }
+
+    // Form submit handler
+    document.getElementById("menuForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const data = {
+        name: nameInput.value,
+        price: priceInput.value,
+        category_id: categorySelect.value || null,
+        is_available: isAvailableCheckbox.checked
+      };
+
+      if (editingItem) {
+        await updateMenuItem(editingItem.id, data);
+      } else {
+        await createMenuItem(data);
+      }
+
+      resetForm();
+      loadMenu();  
+    });
+
+    cancelBtn.addEventListener("click", resetForm);
+
+    // Initial load
+    loadCategories();
+    loadMenu();
+
+    // Expose startEdit globally
+    window.startEdit = startEdit;
+    window.removeItem = removeItem;
+  </script>
+
+</body>
+</html>

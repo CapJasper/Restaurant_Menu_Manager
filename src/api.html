@@ -1,0 +1,58 @@
+// src/api.js
+const API_BASE = process.env.REACT_APP_API_BASE || 'http://127.0.0.1:8000/api';
+
+export async function login(username, password) {
+  const resp = await fetch((process.env.REACT_APP_API_BASE || 'http://127.0.0.1:8000') + '/api-token-auth/', {
+    method: 'POST',
+    headers: {'Content-Type':'application/x-www-form-urlencoded'},
+    body: `username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}`
+  });
+  return resp.json();
+}
+
+export async function fetchMenuItems(token) {
+  const headers = token ? {'Authorization': `Token ${token}`} : {};
+  const resp = await fetch(`${API_BASE}/menu-items/`, { headers });
+  return resp.json();
+}
+
+export async function createMenuItem(token, payload) {
+  const resp = await fetch(`${API_BASE}/menu-items/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`,
+    },
+    body: JSON.stringify(payload)
+  });
+  return resp.json();
+}
+
+export async function updateMenuItem(token, id, payload) {
+  const resp = await fetch(`${API_BASE}/menu-items/${id}/`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Token ${token}`,
+    },
+    body: JSON.stringify(payload)
+  });
+  return resp.json();
+}
+
+export async function deleteMenuItem(token, id) {
+  return fetch(`${API_BASE}/menu-items/${id}/`, {
+    method: 'DELETE',
+    headers: { 'Authorization': `Token ${token}` }
+  });
+}
+
+export async function fetchDashboard(token) {
+  const resp = await fetch(`${API_BASE}/dashboard/`, { headers: { 'Authorization': `Token ${token}` }});
+  return resp.json();
+}
+
+export async function fetchCategories() {
+  const resp = await fetch(`${API_BASE}/categories/`);
+  return resp.json();
+}
